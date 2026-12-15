@@ -83,7 +83,7 @@ npx playwright install chromium
 | `npm run test:report` | Opens the HTML report of the last run |
 | `npm run typecheck` / `npm run lint` | Code checks |
 
-The tests start their own copy of the app on port 3100, so `npm run dev` can stay open.
+The tests start their own copy of the app on ports 3100 and 3101, so `npm run dev` can stay open.
 They create their own users and data, and remove them at the end. They refuse to run against an online database.
 
 ```

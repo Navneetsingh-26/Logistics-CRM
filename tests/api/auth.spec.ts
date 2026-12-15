@@ -1,3 +1,4 @@
+import { BROKEN_URL } from "../support/broken-server";
 import { expect, test } from "../support/fixtures";
 import { directDb } from "../support/supabase";
 import { testUsers } from "../support/users";
@@ -21,6 +22,14 @@ test.describe("Login", () => {
     expect(wrong.status()).toBe(401);
     expect(unknown.status()).toBe(401);
     expect(await wrong.json()).toEqual(await unknown.json());
+  });
+
+  test("a Supabase connection problem is not reported as a wrong password", async ({ guestApi }) => {
+    test.skip(Boolean(process.env.BASE_URL), "Needs the second server from playwright.config.ts");
+    const { email, password } = testUsers().staff;
+    const res = await guestApi.post(`${BROKEN_URL}/api/auth/login`, { data: { email, password } });
+    expect(res.status()).toBe(503);
+    expect((await res.json()).error.code).toBe("login_unavailable");
   });
 
   test("missing fields give 422", async ({ guestApi }) => {
