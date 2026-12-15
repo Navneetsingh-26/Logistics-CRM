@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Colours. "ink" is the dark green of a lorry tarpaulin, "signal" the orange of a road cone. */
+@theme {
+  --color-ink-50: #f4f6f4;
+  --color-ink-100: #e6ebe7;
+  --color-ink-200: #cfd8d2;
+  --color-ink-400: #8a9a91;
+  --color-ink-600: #4d5f56;
+  --color-ink-800: #1f332b;
+  --color-ink-900: #14251f;
+  --color-signal-100: #fde8dc;
+  --color-signal-600: #c2410c;
+  --color-signal-700: #9a3412;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+}
+
+:root { color-scheme: light; }
+
+@layer base {
+  body { @apply bg-ink-50 text-ink-900; }
+  h1 { @apply text-2xl font-semibold tracking-tight; }
+  h2 { @apply text-base font-semibold; }
+  /* Let grid columns shrink, so wide tables scroll inside themselves on phones. */
+  .grid > * { min-width: 0; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-signal-600; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-ink-200 bg-white px-4 text-sm font-medium text-ink-900 hover:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-primary { @apply border-signal-600 bg-signal-600 text-white hover:bg-signal-700; }
+  .btn-danger { @apply border-red-700 bg-white text-red-700 hover:bg-red-50; }
+  .input { @apply min-h-10 w-full rounded-md border border-ink-400 bg-white px-3 py-2 text-base text-ink-900 sm:text-sm; }
+  .input[aria-invalid="true"] { @apply border-red-700; }
+  .card { @apply rounded-lg border border-ink-200 bg-white p-5; }
+  .link { @apply font-medium text-signal-700 underline-offset-2 hover:underline; }
+  .code { @apply font-mono text-[0.9em]; }
+  .table-wrap { @apply overflow-x-auto rounded-lg border border-ink-200 bg-white; }
+  .table-wrap table { @apply w-full text-left text-sm; }
+  .table-wrap th { @apply border-b border-ink-200 px-4 py-3 text-xs font-medium whitespace-nowrap text-ink-600; }
+  .table-wrap td { @apply border-b border-ink-100 px-4 py-3 align-top; }
+  .table-wrap tbody tr:last-child td { @apply border-b-0; }
+  .table-wrap tbody tr:hover { @apply bg-ink-50; }
+  .num { @apply text-right tabular-nums; }
+}
