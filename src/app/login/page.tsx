@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPageUser } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <h1>Logistics CRM</h1>
         <p className="mt-1 mb-6 text-sm text-ink-600">Log in with your work email.</p>
         <LoginForm next={safe} />
-        <p className="mt-5 text-sm text-ink-600">Waiting for a delivery? <a className="link" href="/track">Track a shipment</a></p>
+        <p className="mt-5 text-sm text-ink-600">Waiting for a delivery? <Link className="link" href="/track">Track a shipment</Link></p>
       </div>
     </main>
   );

@@ -4,6 +4,7 @@ import { DeleteButton } from "@/components/DeleteButton";
 import { ShipmentTable } from "@/components/ShipmentTable";
 import { Details, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
+import { stateName } from "@/lib/constants";
 import { findRecord, listRecords } from "@/lib/data";
 import type { Customer, Shipment } from "@/lib/types";
 
@@ -24,7 +25,7 @@ export default async function Page({ params }: PageProps<"/customers/[id]">) {
       <section className="card mb-6">
         <Details items={[
           ["Contact person", customer.contact_name], ["Phone", customer.phone], ["Email", customer.email],
-          ["Address", customer.address], ["Notes", customer.notes],
+          ["Address", customer.address], ["GSTIN", customer.gstin], ["State", stateName(customer.state_code)], ["Notes", customer.notes],
         ]} />
       </section>
       <h2 className="mb-3">Shipments ({shipments.total})</h2>

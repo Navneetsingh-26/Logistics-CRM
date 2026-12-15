@@ -5,9 +5,9 @@ import { StatusForm } from "@/components/StatusForm";
 import { Badge, Details, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { label } from "@/lib/constants";
-import { findRecord } from "@/lib/data";
+import { findRecord, listRecords } from "@/lib/data";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/lib/format";
-import type { HistoryEntry, Shipment } from "@/lib/types";
+import type { HistoryEntry, Invoice, Shipment } from "@/lib/types";
 
 export const metadata = { title: "Shipment" };
 
@@ -16,6 +16,7 @@ export default async function Page({ params }: PageProps<"/shipments/[id]">) {
   const { db, isAdmin } = await requireStaff();
   const shipment = await findRecord<Shipment>(db, "shipments", id);
   if (!shipment) notFound();
+  const invoice = (await listRecords<Invoice>(db, "invoices", { shipment_id: id })).data[0];
   const { data: history } = await db.from("shipment_status_history")
     .select("id, status, note, changed_at").eq("shipment_id", id).order("id", { ascending: false }).returns<HistoryEntry[]>();
 
@@ -23,6 +24,7 @@ export default async function Page({ params }: PageProps<"/shipments/[id]">) {
     <>
       <PageHeader back={{ href: "/shipments", label: "Shipments" }}
         title={<span className="flex flex-wrap items-center gap-3"><span className="code" data-testid="tracking-number">{shipment.tracking_number}</span><span data-testid="shipment-status"><Badge value={shipment.status} /></span></span>}>
+        {!invoice && shipment.status !== "cancelled" && <Link className="btn btn-primary" href={`/invoices/new?shipment=${id}`}>Create invoice</Link>}
         <Link className="btn" href={`/shipments/${id}/edit`}>Edit</Link>
         {isAdmin && <DeleteButton url={`/api/shipments/${id}`} name={shipment.tracking_number} returnTo="/shipments" />}
       </PageHeader>
@@ -36,7 +38,10 @@ export default async function Page({ params }: PageProps<"/shipments/[id]">) {
             ["Driver", shipment.driver && <Link key="d" className="link" href={`/drivers/${shipment.driver.id}`}>{shipment.driver.name}</Link>],
             ["Vehicle", shipment.vehicle && <Link key="v" className="link code" href={`/vehicles/${shipment.vehicle.id}`}>{shipment.vehicle.vehicle_number}</Link>],
             ["Weight (kg)", formatNumber(shipment.weight_kg)], ["Price before GST", formatMoney(shipment.price)],
-            ["Delivered at", formatDateTime(shipment.delivered_at)], ["Notes", shipment.notes],
+            ["Delivered at", formatDateTime(shipment.delivered_at)],
+            ["Invoice", invoice && <Link key="i" className="link code" href={`/invoices/${invoice.id}`}>{invoice.invoice_number}</Link>],
+            ["Public tracking page", <Link key="t" className="link" href={`/track/${shipment.tracking_number}`} target="_blank">Open</Link>],
+            ["Notes", shipment.notes],
           ]} />
         </section>
         <div className="grid gap-6">

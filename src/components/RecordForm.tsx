@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { callApi } from "@/lib/client";
-import type { EntityName } from "@/lib/entities";
+import type { SchemaName } from "@/lib/entities";
 import type { Field } from "@/lib/fields";
 import { fieldErrors, schemas } from "@/lib/schemas";
 
@@ -14,15 +14,16 @@ function readValues(form: HTMLFormElement, fields: Field[]): Values {
   const data = new FormData(form);
   return Object.fromEntries(fields.map((field) => {
     const text = String(data.get(field.name) ?? "").trim();
-    if (text === "") return [field.name, field.required ? undefined : null];
-    return [field.name, field.type === "number" ? Number(text) : text];
+    if (text === "") return [field.name, null];
+    return [field.name, field.type === "number" || field.numeric ? Number(text) : text];
   }));
 }
 
 /** One form for every table. With an id it edits (PATCH), without an id it creates (POST). */
-export function RecordForm({ entity, fields, id, values = {}, returnTo, submitLabel }: {
-  entity: EntityName; fields: Field[]; id?: string; values?: Values; returnTo?: string; submitLabel?: string;
+export function RecordForm({ entity, fields: allFields, id, values = {}, returnTo, submitLabel }: {
+  entity: SchemaName; fields: Field[]; id?: string; values?: Values; returnTo?: string; submitLabel?: string;
 }) {
+  const fields = allFields.filter((field) => !(id && field.onlyNew));
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -40,7 +41,7 @@ export function RecordForm({ entity, fields, id, values = {}, returnTo, submitLa
     event.preventDefault();
     const input = readValues(event.currentTarget, fields);
     // Check in the browser first for a fast answer. The server checks again.
-    const checked = schemas[entity].create.safeParse(input);
+    const checked = (id ? schemas[entity].update : schemas[entity].create).safeParse(input);
     if (!checked.success) return showErrors(fieldErrors(checked.error), "Please fix the fields below");
 
     setSaving(true);
@@ -59,6 +60,7 @@ export function RecordForm({ entity, fields, id, values = {}, returnTo, submitLa
     <form ref={form} onSubmit={submit} noValidate className="card grid max-w-3xl gap-x-5 gap-y-4 sm:grid-cols-2">
       {message && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 sm:col-span-2">{message}</p>}
       {fields.map((field) => {
+        if (field.type === "hidden") return <input key={field.name} type="hidden" name={field.name} defaultValue={String(values[field.name] ?? "")} />;
         const error = errors[field.name];
         const common = {
           id: field.name,

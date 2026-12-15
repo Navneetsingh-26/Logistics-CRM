@@ -2,7 +2,9 @@
 // The REST API (crud.ts) and the list pages both use it.
 import type { schemas } from "./schemas";
 
-export type EntityName = keyof typeof schemas;
+export type SchemaName = keyof typeof schemas;
+/** Every table with list, create, edit and delete. Settings is a single row, so it is not one of them. */
+export type EntityName = Exclude<SchemaName, "settings">;
 
 export type Entity = {
   /** Where lists and single records are read from. */
@@ -40,5 +42,22 @@ export const entities: Record<EntityName, Entity> = {
     select: "*, customer:customers(id, company), driver:drivers(id, name), vehicle:vehicles(id, vehicle_number)",
     search: ["tracking_number", "origin", "destination", "carrier"], searchCustomer: true,
     filters: ["status", "customer_id", "driver_id", "vehicle_id"], sort: newest,
+  },
+  leads: {
+    source: "leads", select: "*",
+    search: ["company", "contact_name", "phone", "email"],
+    filters: ["stage"], sort: newest,
+  },
+  quotes: {
+    source: "quotes",
+    select: "*, lead:leads(id, company), customer:customers(id, company), shipment:shipments(id, tracking_number)",
+    search: ["quote_number", "origin", "destination"], searchCustomer: true,
+    filters: ["status", "lead_id", "customer_id"], sort: newest,
+  },
+  invoices: {
+    source: "invoice_list",
+    select: "*, customer:customers(id, company), shipment:shipments(id, tracking_number)",
+    search: ["invoice_number", "description"], searchCustomer: true,
+    filters: ["status", "customer_id", "shipment_id"], sort: newest,
   },
 };

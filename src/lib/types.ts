@@ -1,8 +1,8 @@
-import type { Role, ShipmentStatus } from "./constants";
+import type { QuoteStatus, Role, ShipmentStatus } from "./constants";
 
 export type Customer = {
   id: string; company: string; contact_name: string; phone: string; email: string | null;
-  address: string | null; notes: string | null; created_at: string;
+  address: string | null; gstin: string | null; state_code: string | null; notes: string | null; created_at: string;
 };
 export type Driver = {
   id: string; name: string; phone: string; license_number: string | null; availability: string; notes: string | null;
@@ -22,4 +22,28 @@ export type HistoryEntry = { id: number; status: ShipmentStatus; note: string | 
 export type Profile = { id: string; email: string; full_name: string; role: Role; created_at: string };
 export type DashboardStats = {
   by_status: Record<ShipmentStatus, number>; shipments_this_week: number; revenue_this_month: number;
+};
+export type Lead = {
+  id: string; company: string; contact_name: string; phone: string; email: string | null; source: string | null;
+  stage: string; next_follow_up: string | null; notes: string | null; customer_id: string | null; created_at: string;
+};
+export type Quote = {
+  id: string; quote_number: string; lead_id: string | null; customer_id: string | null; origin: string; destination: string;
+  vehicle_type: string; distance_km: number | null; weight_kg: number; price: number; pickup_date: string; delivery_date: string;
+  valid_until: string; status: QuoteStatus; shipment_id: string | null; notes: string | null;
+  lead: { id: string; company: string } | null; customer: { id: string; company: string } | null;
+  shipment: { id: string; tracking_number: string } | null;
+};
+export type Party = {
+  name: string; address: string | null; phone: string | null; email: string | null; gstin: string | null; state_code: string | null;
+};
+export type Invoice = {
+  id: string; invoice_number: string; customer_id: string; shipment_id: string | null; issue_date: string; due_date: string;
+  description: string; taxable_amount: number; gst_rate: number; cgst: number; sgst: number; igst: number; total: number;
+  paid_on: string | null; status: string; seller: Party; buyer: Party; notes: string | null;
+  customer: { id: string; company: string }; shipment: { id: string; tracking_number: string } | null;
+};
+export type PublicTracking = {
+  tracking_number: string; status: ShipmentStatus; origin: string; destination: string; pickup_date: string; delivery_date: string;
+  delivered_at: string | null; history: { status: ShipmentStatus; changed_at: string }[];
 };

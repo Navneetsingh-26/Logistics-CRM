@@ -55,11 +55,35 @@ export class TestData {
     }
   }
 
+  leadValues = (over = {}) => ({ company: `${this.prefix} Lead`, contact_name: "Lead Person", phone: "+919876511111", ...over });
+  lead = (over = {}) => this.create("leads", this.leadValues(over));
+
+  quoteValues = (over = {}) => ({
+    origin: "Pune", destination: "Goa", vehicle_type: "lcv", weight_kg: 900, price: 12000,
+    pickup_date: day(1), delivery_date: day(3), valid_until: day(7), ...over,
+  });
+  quote = (over = {}) => this.create("quotes", this.quoteValues(over));
+
+  invoiceValues = (customer_id: string, over = {}) => ({
+    customer_id, issue_date: day(), due_date: day(15), description: "Transport Pune to Mumbai", taxable_amount: 10000, gst_rate: 18, ...over,
+  });
+  async invoice(over: Record<string, unknown> = {}) {
+    const customer_id = (over.customer_id as string) ?? (await this.customer({ state_code: "27" })).id;
+    return this.create<Row & { invoice_number: string }>("invoices", this.invoiceValues(customer_id, over));
+  }
+
   async cleanup() {
     const mine = `${this.prefix}%`;
     const { data: customers } = await superDb.from("customers").select("id").ilike("company", mine);
     const ids = (customers ?? []).map((c) => c.id);
+    const { data: leads } = await superDb.from("leads").select("id").ilike("company", mine);
+    const leadIds = (leads ?? []).map((l) => l.id);
+    // Order matters: first the records that point to others.
     const steps = [
+      superDb.from("invoices").delete().in("customer_id", ids),
+      superDb.from("quotes").delete().in("customer_id", ids),
+      superDb.from("quotes").delete().in("lead_id", leadIds),
+      superDb.from("leads").delete().in("id", leadIds),
       superDb.from("shipments").delete().in("customer_id", ids),
       superDb.from("customers").delete().in("id", ids),
       superDb.from("drivers").delete().ilike("name", mine),

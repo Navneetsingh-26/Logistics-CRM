@@ -7,12 +7,15 @@ import { formFields, type Lookups } from "@/lib/fields";
 import { RecordForm } from "./RecordForm";
 import { PageHeader } from "./ui";
 
+const LOOKUPS: Partial<Record<EntityName, (keyof Lookups)[]>> = {
+  shipments: ["customers", "drivers", "vehicles"], quotes: ["leads", "customers"], invoices: ["customers"],
+};
+const LABEL_COLUMN = { customers: "company", leads: "company", drivers: "name", vehicles: "vehicle_number" };
+
 async function loadLookups(db: SupabaseClient, entity: EntityName): Promise<Lookups> {
-  if (entity !== "shipments") return {};
-  const [customers, drivers, vehicles] = await Promise.all([
-    loadOptions(db, "customers", "company"), loadOptions(db, "drivers", "name"), loadOptions(db, "vehicles", "vehicle_number"),
-  ]);
-  return { customers, drivers, vehicles };
+  const tables = LOOKUPS[entity] ?? [];
+  const lists = await Promise.all(tables.map((table) => loadOptions(db, table, LABEL_COLUMN[table])));
+  return Object.fromEntries(tables.map((table, i) => [table, lists[i]]));
 }
 
 export async function NewPage({ entity, title, values }: { entity: EntityName; title: string; values?: Record<string, unknown> }) {

@@ -3,13 +3,17 @@ import { requireStaff } from "@/lib/auth";
 import { label } from "@/lib/constants";
 
 export default async function OfficeLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await requireStaff();
+  const { user, isAdmin } = await requireStaff();
   const items: NavItem[] = [
     { href: "/", label: "Dashboard" },
+    { href: "/leads", label: "Leads" },
+    { href: "/quotes", label: "Quotes" },
     { href: "/customers", label: "Customers" },
     { href: "/shipments", label: "Shipments" },
+    { href: "/invoices", label: "Invoices" },
     { href: "/drivers", label: "Drivers" },
     { href: "/vehicles", label: "Vehicles" },
+    ...(isAdmin ? [{ href: "/settings", label: "Settings" }] : []),
   ];
   return (
     <>

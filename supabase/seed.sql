@@ -53,3 +53,29 @@ select public.set_shipment_status('d0000000-0000-4000-8000-000000000001', 'deliv
 select public.set_shipment_status('d0000000-0000-4000-8000-000000000002', 'picked_up');
 select public.set_shipment_status('d0000000-0000-4000-8000-000000000002', 'in_transit');
 select public.set_shipment_status('d0000000-0000-4000-8000-000000000005', 'cancelled', 'Customer changed the plan');
+
+-- --------------------------------------------- phase 2: company, sales, invoices
+-- These GSTINs have the right shape but are made up.
+update public.company_settings set name = 'Westline Logistics', address = 'Office 5, Transport Nagar, Pune 411026',
+  phone = '+912025550100', email = 'accounts@westline.example', gstin = '27ABCDE1234F1Z5';
+update public.customers set gstin = '27PQRSX5678K1Z2' where company = 'Sahyadri Textiles';
+update public.customers set state_code = '27' where company = 'Konkan Foods';
+update public.customers set gstin = '36LMNOP4321Q1Z9' where company = 'Deccan Auto Parts';
+update public.customers set state_code = '24' where company = 'Aravalli Ceramics';
+
+insert into public.leads (id, company, contact_name, phone, email, source, next_follow_up, notes) values
+  ('e0000000-0000-4000-8000-000000000001', 'Nilgiri Tea Traders', 'Lakshmi Iyer', '+914235550201', 'lakshmi@nilgiritea.example', 'Website', app_today(), 'Wants a monthly contract'),
+  ('e0000000-0000-4000-8000-000000000002', 'Vidarbha Steel', 'Amit Deshmukh', '+917125550202', 'amit@vidarbhasteel.example', 'Phone call', app_today() - 2, null),
+  ('e0000000-0000-4000-8000-000000000003', 'Malwa Pharma', 'Nisha Jain', '+917315550203', null, 'Referral', app_today() + 3, 'Temperature matters');
+
+insert into public.quotes (id, lead_id, origin, destination, vehicle_type, distance_km, weight_kg, price, pickup_date, delivery_date, valid_until) values
+  ('f0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000002', 'Nagpur', 'Pune', 'trailer', 715, 18000, 64000, app_today() + 4, app_today() + 6, app_today() + 10),
+  ('f0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000003', 'Indore', 'Mumbai', 'lcv', 585, 1400, 21500, app_today() + 2, app_today() + 4, app_today() + 7);
+update public.quotes set status = 'sent';
+update public.quotes set status = 'accepted' where id = 'f0000000-0000-4000-8000-000000000002';
+
+insert into public.invoices (customer_id, shipment_id, issue_date, due_date, description, taxable_amount, gst_rate) values
+  ('a0000000-0000-4000-8000-000000000003', null, app_today() - 40, app_today() - 10, 'Transport Hyderabad to Chennai', 36000, 18),
+  ('a0000000-0000-4000-8000-000000000004', null, app_today() - 20, app_today() - 5, 'Transport Ahmedabad to Udaipur', 27500, 5),
+  ('a0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', app_today(), app_today() + 15, 'Transport Pune to Mumbai', 18500, 18);
+update public.invoices set paid_on = app_today() - 6 where description like '%Udaipur';

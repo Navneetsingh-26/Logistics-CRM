@@ -1,7 +1,7 @@
 // Validation rules. The forms and the API use the same rules, so they cannot drift apart.
 // Unknown fields are rejected (strictObject), e.g. nobody can send "tracking_number".
 import { z } from "zod";
-import { AVAILABILITY, SHIPMENT_STATUSES, VEHICLE_TYPES } from "./constants";
+import { AVAILABILITY, GST_RATES, LEAD_STAGES, QUOTE_STATUSES, SHIPMENT_STATUSES, STATES, VEHICLE_TYPES } from "./constants";
 
 const requiredText = (name: string, min = 2, max = 160) =>
   z.string({ error: `${name} is required` }).trim()
@@ -29,12 +29,20 @@ const optionalAmount = (name: string) => amount(name, { above: true }).nullish()
 
 const date = (name: string) => z.iso.date({ error: `${name} must be a valid date` });
 
+const gstin = z.string().nullish().transform((v) => v?.replace(/\s/g, "").toUpperCase() || null)
+  .pipe(z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/, "Enter a GSTIN like 27ABCDE1234F1Z5")
+    .refine((v) => v.slice(0, 2) in STATES, "The first two digits are not a known state code").nullable());
+const stateCode = z.string().nullish().transform((v) => v || null)
+  .pipe(z.string().refine((v) => v in STATES, "Choose a state").nullable());
+
 const customer = z.strictObject({
   company: requiredText("Company"),
   contact_name: requiredText("Contact person", 2, 120),
   phone,
   email: optionalEmail,
   address: optionalText(500),
+  gstin,
+  state_code: stateCode,
   notes: optionalText(2000),
 });
 
@@ -70,18 +78,84 @@ const shipment = z.strictObject({
   notes: optionalText(2000),
 });
 
-/** "base" checks each field alone. "create" also checks fields against each other. */
+const lead = z.strictObject({
+  company: requiredText("Company"),
+  contact_name: requiredText("Contact person", 2, 120),
+  phone,
+  email: optionalEmail,
+  source: optionalText(80),
+  stage: z.enum(LEAD_STAGES, { error: "Choose a stage" }).optional(),
+  next_follow_up: date("Next follow-up").nullish().transform((v) => v ?? null),
+  notes: optionalText(2000),
+});
+
+const quote = z.strictObject({
+  lead_id: optionalId,
+  customer_id: optionalId,
+  origin: requiredText("Origin"),
+  destination: requiredText("Destination"),
+  vehicle_type: z.enum(VEHICLE_TYPES, { error: "Choose a vehicle type" }),
+  distance_km: optionalAmount("Distance"),
+  weight_kg: amount("Weight", { above: true }),
+  price: amount("Price"),
+  pickup_date: date("Pickup date"),
+  delivery_date: date("Delivery date"),
+  valid_until: date("Valid until"),
+  notes: optionalText(2000),
+});
+
+const gstRate = z.number({ error: "Choose a GST rate" })
+  .refine((v) => (GST_RATES as readonly number[]).includes(v), "Choose a GST rate");
+
+const invoice = z.strictObject({
+  customer_id: requiredId("customer"),
+  shipment_id: optionalId,
+  issue_date: date("Issue date"),
+  due_date: date("Due date"),
+  description: requiredText("Description", 2, 300),
+  taxable_amount: amount("Amount", { above: true }),
+  gst_rate: gstRate,
+  notes: optionalText(1000),
+});
+
+const settings = z.strictObject({
+  name: requiredText("Company name"),
+  address: optionalText(500),
+  phone: phone.nullish().transform((v) => v ?? null),
+  email: optionalEmail,
+  gstin,
+  state_code: z.string({ error: "Choose a state" }).refine((v) => v in STATES, "Choose a state"),
+});
+
+const datesInOrder = (v: { pickup_date: string; delivery_date: string }) => v.delivery_date >= v.pickup_date;
+const datesError = { path: ["delivery_date"], message: "Delivery date cannot be before pickup date" };
+
+/**
+ * "create" is used for new records, "update" for edits, where every field is optional.
+ * Checks between two fields cannot run on a partial edit. The database does those.
+ */
 export const schemas = {
-  customers: { base: customer, create: customer },
-  drivers: { base: driver, create: driver },
-  vehicles: { base: vehicle, create: vehicle },
-  shipments: {
-    base: shipment,
-    create: shipment.refine((s) => s.delivery_date >= s.pickup_date, {
-      path: ["delivery_date"], message: "Delivery date cannot be before pickup date",
-    }),
+  customers: { create: customer, update: customer.partial() },
+  drivers: { create: driver, update: driver.partial() },
+  vehicles: { create: vehicle, update: vehicle.partial() },
+  shipments: { create: shipment.refine(datesInOrder, datesError), update: shipment.partial() },
+  leads: { create: lead, update: lead.partial() },
+  quotes: {
+    create: quote.refine(datesInOrder, datesError)
+      .refine((q) => q.lead_id || q.customer_id, { path: ["customer_id"], message: "Choose a customer or a lead" }),
+    update: quote.partial(),
   },
+  invoices: {
+    create: invoice.refine((i) => i.due_date >= i.issue_date, { path: ["due_date"], message: "Due date cannot be before issue date" }),
+    // The customer, shipment and issue date of an issued invoice are fixed.
+    update: invoice.omit({ customer_id: true, shipment_id: true, issue_date: true }).partial(),
+  },
+  settings: { create: settings, update: settings.partial() },
 } as const;
+
+export const quoteStatusSchema = z.strictObject({ status: z.enum(QUOTE_STATUSES, { error: "Choose a valid status" }) });
+/** A date marks the invoice as paid. null marks it as unpaid again. */
+export const paymentSchema = z.strictObject({ paid_on: date("Payment date").nullable() });
 
 export const statusChangeSchema = z.strictObject({
   status: z.enum(SHIPMENT_STATUSES, { error: "Choose a valid status" }),

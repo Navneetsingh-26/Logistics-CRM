@@ -21,6 +21,15 @@ export class ApiError extends Error {
 
 export const notFound = (what = "Record") => new ApiError(404, "not_found", `${what} not found`);
 
+/** Database CHECK name -> the form field and the message to show. */
+const CHECKS: Record<string, [field: string, message: string]> = {
+  delivery_after_pickup: ["delivery_date", "Delivery date cannot be before pickup date"],
+  quote_for_someone: ["customer_id", "Choose a customer or a lead"],
+  due_after_issue: ["due_date", "Due date cannot be before issue date"],
+  not_issued_in_future: ["issue_date", "Issue date cannot be in the future"],
+  paid_after_issue: ["paid_on", "Payment date cannot be before the issue date"],
+};
+
 /** Database error -> HTTP error, without showing raw SQL details to the caller. */
 export function dbError(error: PostgrestError): ApiError {
   switch (error.code) {
@@ -30,10 +39,10 @@ export function dbError(error: PostgrestError): ApiError {
       return error.message.startsWith("update or delete")
         ? new ApiError(409, "in_use", "This record is used by other records, so it cannot be deleted")
         : new ApiError(422, "validation_error", "A linked record does not exist");
-    case "23514":
-      return error.message.includes("delivery_after_pickup")
-        ? new ApiError(422, "validation_error", "Please fix the fields below", { delivery_date: "Delivery date cannot be before pickup date" })
-        : new ApiError(422, "validation_error", "A value is not allowed");
+    case "23514": {
+      const [field, message] = Object.entries(CHECKS).find(([name]) => error.message.includes(`"${name}"`))?.[1] ?? [];
+      return new ApiError(422, "validation_error", message ?? "A value is not allowed", field ? { [field]: message! } : undefined);
+    }
     case "22P02":
     case "22003":
     case "22007":

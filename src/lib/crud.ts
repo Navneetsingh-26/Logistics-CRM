@@ -30,7 +30,7 @@ export function itemRoutes(name: EntityName) {
     PATCH: api(STAFF, async ({ req, db, params }) => {
       if (!isId(params.id)) throw notFound();
       const body = await readJson(req);
-      const parsed = validate(schemas[name].base.partial(), body) as Record<string, unknown>;
+      const parsed = validate(schemas[name].update, body) as Record<string, unknown>;
       // Only change the fields that were really sent.
       const values = Object.fromEntries(Object.entries(parsed).filter(([key]) => key in (body as object)));
       if (Object.keys(values).length === 0) throw new ApiError(422, "validation_error", "Send at least one field to change");
