@@ -9,7 +9,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  agentRules: false, // do not create an AGENTS.md file on "npm run dev"
+  // Do not create an AGENTS.md file on "npm run dev".
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   turbopack: {
     root: __dirname,
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
