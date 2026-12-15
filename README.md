@@ -1,36 +1,219 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Logistics CRM
 
-## Getting Started
+A web app for a small transport company. It follows the whole job: lead, quote, shipment, delivery, invoice.
+It costs nothing to run on free plans, and it is built to be read and tested.
 
-First, run the development server:
+**Built with:** Next.js, TypeScript, Tailwind, Supabase (Postgres, login, file storage), Playwright, GitHub Actions, Vercel.
+
+## What it does
+
+| Area | Features |
+|---|---|
+| Sales | Leads with follow-up dates, pipeline board, quotes, one click from accepted quote to shipment |
+| Shipments | Tracking numbers, status steps with history, driver and vehicle, documents, expenses and profit |
+| Money | GST invoices (CGST + SGST or IGST) with PDF, paid, unpaid and overdue, rate calculator |
+| Public | Tracking page without login. It shows no customer, price, driver or notes |
+| Drivers | Phone page with their own trips, status buttons and proof of delivery upload |
+| Office | Dashboard, reports, reminders for licence, insurance, permit and PUC, CSV and Excel import and export |
+| App | Works on phones and can be installed (PWA) |
+
+### Who can do what
+
+| Role | Access |
+|---|---|
+| Admin | Everything, also delete, users, rates and company settings |
+| Staff | See, add and edit everything in the office. Cannot delete records (only documents they uploaded) |
+| Driver | Only their own trips, without prices |
+| Pending | Nothing. Every new login starts here until an admin gives it a role |
+
+## 1. Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer, and about 2 GB of free disk space. The Supabase command line tool is installed by `npm install`.
+
+You do **not** need Docker on a Mac with Apple silicon or on Linux. If Docker is running, Supabase uses it. If not, it uses its own "native" mode, which Supabase still calls experimental. On Windows or an Intel Mac, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) first.
+
+Run these one by one inside this folder:
 
 ```bash
+npm install
+```
+```bash
+npm run db:start
+```
+```bash
+npm run db:reset
+```
+```bash
+npm run env:local
+```
+```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and log in with a demo user. The password for all three is `Demo@12345`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Email | Role |
+|---|---|
+| admin@example.com | Admin |
+| staff@example.com | Staff |
+| driver@example.com | Driver |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Good to know:
 
-## Learn More
+- `npm run db:reset` **deletes all local data** and loads the demo data again.
+- `npm run db:stop` stops the database. Your data stays.
+- In native mode every **git branch has its own local database**. After you switch branch, run `db:start`, `db:reset` and `env:local` again.
+- If `npm install` says `EACCES` about `~/.npm`, an old `sudo npm` left files owned by root. Fix it once with `sudo chown -R $(id -u):$(id -g) ~/.npm`.
 
-To learn more about Next.js, take a look at the following resources:
+## 2. Run the tests
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Install the test browser once:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npx playwright install chromium
+```
 
-## Deploy on Vercel
+| Command | What it does |
+|---|---|
+| `npm test` | Builds the app, then runs all API and UI tests |
+| `npm run test:api` | API tests only |
+| `npm run test:ui` | Browser tests only |
+| `npm run test:smoke` | Only the most important tests (`@smoke`) |
+| `npm run test:report` | Opens the HTML report of the last run |
+| `npm run typecheck` / `npm run lint` | Code checks |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The tests start their own copy of the app on port 3100, so `npm run dev` can stay open.
+They create their own users and data, and remove them at the end. They refuse to run against an online database.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+tests/
+  global.setup.ts      creates one test user for each role and saves the logins
+  global.teardown.ts   removes them
+  support/             fixtures, test data factory, safety check
+  pages/               page objects
+  api/                 API tests: CRUD, validation, 401 and 403, row-level security, tracking leaks
+  ui/                  browser tests, also the full flow from lead to paid invoice
+```
+
+Ideas worth showing in an interview:
+
+- **Fixtures** (`tests/support/fixtures.ts`): `adminApi`, `staffApi`, `driverApi` and `guestApi` are ready-made clients for each role.
+- **Test data factory** (`tests/support/data.ts`): every test uses its own random prefix, so tests run in parallel and clean up after themselves.
+- **Two locks are tested**: once through the API, and once directly against Supabase, like an attacker would.
+
+## 3. How the code is organised
+
+```
+supabase/migrations/   database tables and rules, one file for each phase
+supabase/seed.sql      demo data, for your computer only
+src/lib/schemas.ts     validation rules, shared by the forms and the API
+src/lib/http.ts        login check, role check and error answers for every API route
+src/lib/crud.ts        list, create, read, edit and delete for every table
+src/app/api/           REST endpoints
+src/app/(office)/      office pages
+src/app/driver/        driver page
+src/app/track/         public tracking page
+```
+
+Follow one request to learn how it works: `RecordForm.tsx` (form) calls `api/customers/route.ts`, which uses `crud.ts` (check and save), and Postgres applies the rules in `migrations/`.
+
+### API
+
+Every address starts with `/api`. Send JSON. Log in with the browser cookie, or send `Authorization: Bearer <access token>`.
+
+| Address | Methods |
+|---|---|
+| `/customers` `/drivers` `/vehicles` `/leads` `/quotes` `/shipments` `/invoices` `/expenses` | `GET` list (`q`, `page`, `pageSize` and filters), `POST` create |
+| the same plus `/:id` | `GET`, `PATCH`, `DELETE` (admin) |
+| `/shipments/:id/status`, `/quotes/:id/status` | `POST { "status": "..." }` |
+| `/shipments/:id/history` | `GET` |
+| `/shipments/:id/documents`, `/documents/:id/file`, `/documents/:id` | `GET` and `POST` (file), `GET`, `DELETE` |
+| `/quotes/:id/convert` | `POST`, makes the shipment |
+| `/invoices/:id/pdf`, `/invoices/:id/payment` | `GET`, `POST { "paid_on": "2026-04-30" }` or `null` |
+| `/rates`, `/rates/:type`, `/rates/calculate` | `GET`, `PATCH` (admin), `POST` |
+| `/dashboard`, `/reminders`, `/reports?from=&to=` | `GET` |
+| `/export/:table?format=csv` or `xlsx`, `/import/:table` | `GET`, `POST` (file) |
+| `/users`, `/users/:id`, `/settings/company` | admin only (staff can read the settings) |
+| `/driver/trips`, `/driver/trips/:id/status`, `/driver/trips/:id/proof` | driver only |
+| `/track/:number` | `GET`, no login |
+| `/auth/login`, `/auth/logout`, `/auth/me` | `POST`, `POST`, `GET` |
+
+| Code | Meaning |
+|---|---|
+| 200, 201, 204 | Fine, created, deleted |
+| 400 | The JSON is broken |
+| 401 / 403 | Not logged in / not allowed |
+| 404 | Not found |
+| 409 | Not possible now, for example a duplicate or a skipped status |
+| 413 / 415 | File too large / wrong file type |
+| 422 | Wrong values. `error.fields` explains each field |
+
+### Security
+
+- Row-level security is on for every table. A stranger with the public key can only call the tracking function.
+- The browser never talks to Supabase and never gets a key. The app does not use the secret (service-role) key at all. Only the tests do, and only locally.
+- The login cookie cannot be read by JavaScript, and other websites cannot use it.
+- Tracking numbers have 12 random characters, so they cannot be guessed.
+
+## 4. Put it online for free
+
+Do these steps yourself, because they need your accounts. **Never paste keys into chat, code or GitHub issues.**
+
+### Supabase (database)
+
+1. Create an account and a project at https://supabase.com. Choose the region nearest to you, for example Mumbai. Keep the database password safe.
+2. Connect this folder and create the tables. The project ref is in the project's address.
+
+   ```bash
+   npx supabase login
+   ```
+   ```bash
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   ```
+   ```bash
+   npx supabase db push --remote
+   ```
+
+   Never add `--include-seed`. The demo passwords are public.
+3. In **Authentication**, switch off public sign-ups.
+4. In **Authentication, Users**, add your own user with a strong password.
+5. In the **SQL Editor**, make yourself the first admin:
+
+   ```sql
+   update public.profiles set role = 'admin' where email = 'YOUR_EMAIL';
+   ```
+
+6. Later, add other people in Authentication, and give them a role on the **Users** page of the app.
+
+### GitHub (code and CI)
+
+1. Create an empty repository on GitHub and push this folder to it. Use a **public** repository if you want step 3 for free.
+2. Every pull request and every push to `main` now runs `.github/workflows/ci.yml`: typecheck, lint, build, then all tests against a fresh Supabase inside the runner. It needs no secrets. The HTML report is under the run, in **Artifacts**.
+3. Make the checks required: **Settings, Branches, Add branch protection rule**. Branch name `main`. Tick *Require a pull request before merging* and *Require status checks to pass before merging*, then choose **checks**. The name appears after the first CI run. On the free GitHub plan this works for public repositories only.
+
+### Vercel (website and CD)
+
+1. Create an account at https://vercel.com with your GitHub login and import the repository. The Next.js settings are found automatically.
+2. Add two environment variables from your Supabase project (Settings, API Keys): `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Do **not** add the secret key.
+   Choose **Production** only. Otherwise every pull request preview would use your live data.
+3. In the Vercel project settings, set the function region to the one nearest to your Supabase region. This makes pages faster.
+4. From now on, each merge to `main` is deployed. Because merging needs green checks, only tested code goes live. Vercel's [Deployment Checks](https://vercel.com/docs/deployment-checks) can also hold a release until the GitHub checks pass.
+
+When you change the database later, add a new file in `supabase/migrations/` and run `npx supabase db push --remote` before you merge.
+
+## 5. Limits of the free plans
+
+Checked in December 2026. Plans change, so look again before you depend on them.
+
+- **Supabase:** a free project is **paused after about one week without use**. Open the dashboard to start it again. 2 projects, 500 MB database, 1 GB files, 50,000 monthly users. Free projects have no automatic backups, so export your data regularly.
+- **Vercel:** the free Hobby plan is for **personal, non-commercial use only**. Learning and a portfolio are fine. A real business needs the Pro plan or another host. Requests are limited to 4.5 MB, so uploads here are limited to 4 MB.
+- **GitHub Actions:** free for public repositories. Private repositories get a limited free amount each month.
+
+## 6. Good to know
+
+- **Ask an accountant before you use the invoices for real.** The GST rates (0, 5, 12, 18%), SAC 9965 and the choice of IGST or CGST + SGST are simple defaults. There is no reverse charge, credit note or e-invoice. The GSTIN is checked for its shape, not its check digit.
+- Deleting an invoice leaves a gap in the numbers.
+- Invoice PDFs use a built-in font with Latin letters only. Other letters, for example Hindi, appear as `?`.
+- Revenue counts on the day of delivery, before GST.
+- **Email alerts are off.** To use them, set `EMAIL_WEBHOOK_URL` (and `EMAIL_WEBHOOK_SECRET`). After each status change the app sends a small JSON message with the tracking number, status and customer email to that address. The service behind it must write and send the email.
+- Not included, because they cost money or need other accounts: WhatsApp alerts, online payments, live GPS and AI features.
