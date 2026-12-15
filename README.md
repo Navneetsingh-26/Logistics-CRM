@@ -63,6 +63,7 @@ Good to know:
 - `npm run db:reset` **deletes all local data** and loads the demo data again.
 - `npm run db:stop` stops the database. Your data stays.
 - In native mode every **git branch has its own local database**. After you switch branch, run `db:start`, `db:reset` and `env:local` again.
+- If you move or rename this folder, do the same. `npx supabase stack prune` removes the databases of folders that no longer exist.
 - If `npm install` says `EACCES` about `~/.npm`, an old `sudo npm` left files owned by root. Fix it once with `sudo chown -R $(id -u):$(id -g) ~/.npm`.
 
 ## 2. Run the tests
