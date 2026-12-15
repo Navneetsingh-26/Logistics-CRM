@@ -25,8 +25,10 @@ export const cookieOptions: CookieOptions = {
 
 /** Client that acts as the person whose login cookie came with the request. */
 export async function supabaseFromCookies(): Promise<SupabaseClient> {
-  const { url, key } = supabaseEnv();
+  // cookies() must come first: it tells Next.js to build this page for each visitor,
+  // so "next build" works without any keys.
   const store = await cookies();
+  const { url, key } = supabaseEnv();
   return createServerClient(url, key, {
     cookieOptions,
     cookies: {
