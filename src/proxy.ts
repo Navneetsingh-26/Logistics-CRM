@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieOptions, supabaseEnv } from "@/lib/supabase";
 
 // Pages anyone may open without logging in.
-const PUBLIC = [/^\/login$/, /^\/track(\/|$)/, /^\/offline$/];
+const PUBLIC = [/^\/login$/, /^\/track(\/|$)/];
 
 /**
  * Runs before every request. It refreshes the login cookie when it is about to
@@ -38,5 +38,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.webmanifest|.*\\.svg$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|offline.html|manifest.webmanifest|.*\\.svg$).*)"],
 };

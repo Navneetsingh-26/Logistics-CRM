@@ -1,5 +1,5 @@
 // Describes the form for each table. RecordForm draws it, schemas.ts validates it.
-import { AVAILABILITY, GST_RATES, label, LEAD_STAGES, STATES, VEHICLE_TYPES } from "./constants";
+import { AVAILABILITY, EXPENSE_CATEGORIES, GST_RATES, label, LEAD_STAGES, STATES, VEHICLE_TYPES } from "./constants";
 import type { SchemaName } from "./entities";
 
 export type Option = { value: string; label: string };
@@ -50,6 +50,7 @@ export const formFields: Record<SchemaName, (lookups?: Lookups) => Field[]> = {
     { name: "name", label: "Name", required: true },
     { name: "phone", label: "Phone", type: "tel", required: true },
     { name: "license_number", label: "Licence number" },
+    { name: "license_expiry", label: "Licence expiry", type: "date" },
     availability,
     notes,
   ],
@@ -57,6 +58,9 @@ export const formFields: Record<SchemaName, (lookups?: Lookups) => Field[]> = {
     { name: "vehicle_number", label: "Vehicle number", required: true, hint: "For example MH12AB1234" },
     { name: "vehicle_type", label: "Type", type: "select", options: toOptions(VEHICLE_TYPES), required: true },
     { name: "capacity_kg", label: "Capacity (kg)", type: "number" },
+    { name: "insurance_expiry", label: "Insurance expiry", type: "date" },
+    { name: "permit_expiry", label: "Permit expiry", type: "date" },
+    { name: "puc_expiry", label: "PUC expiry", type: "date", hint: "Pollution certificate" },
     availability,
     notes,
   ],
@@ -104,6 +108,19 @@ export const formFields: Record<SchemaName, (lookups?: Lookups) => Field[]> = {
     { name: "taxable_amount", label: "Amount before GST (₹)", type: "number", required: true },
     { name: "gst_rate", label: "GST rate", type: "select", numeric: true, options: GST_RATES.map((r) => ({ value: String(r), label: `${r}%` })), required: true, initial: 18 },
     notes,
+  ],
+  expenses: () => [
+    { name: "shipment_id", label: "Shipment", type: "hidden", onlyNew: true },
+    { name: "category", label: "Category", type: "select", options: toOptions(EXPENSE_CATEGORIES), required: true },
+    { name: "amount", label: "Amount (₹)", type: "number", required: true },
+    { name: "spent_on", label: "Date", type: "date", required: true },
+    { name: "notes", label: "Expense note" },
+  ],
+  rates: () => [
+    { name: "base_fare", label: "Base fare (₹)", type: "number", required: true },
+    { name: "per_km", label: "Price per km (₹)", type: "number", required: true },
+    { name: "per_kg", label: "Price per kg (₹)", type: "number", required: true },
+    { name: "minimum_price", label: "Minimum price (₹)", type: "number", required: true },
   ],
   settings: () => [
     { name: "name", label: "Company name", required: true },

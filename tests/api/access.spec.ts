@@ -2,7 +2,7 @@ import { expect, test } from "../support/fixtures";
 import { directDb, superDb } from "../support/supabase";
 import { testUsers } from "../support/users";
 
-const ENTITIES = ["customers", "drivers", "vehicles", "shipments", "leads", "quotes", "invoices"];
+const ENTITIES = ["customers", "drivers", "vehicles", "shipments", "leads", "quotes", "invoices", "expenses"];
 
 for (const entity of ENTITIES) {
   test(`${entity}: not logged in gets 401`, async ({ guestApi }) => {
@@ -18,9 +18,15 @@ for (const entity of ENTITIES) {
     expect((await pendingApi.post(`/api/${entity}`, { data: {} })).status()).toBe(403);
   });
 
+  test(`${entity}: a driver gets 403`, async ({ driverApi }) => {
+    expect((await driverApi.get(`/api/${entity}`)).status()).toBe(403);
+    expect((await driverApi.post(`/api/${entity}`, { data: {} })).status()).toBe(403);
+  });
+
   test(`${entity}: staff cannot delete, admin can`, async ({ data, staffApi, adminApi }) => {
     const make = { customers: () => data.customer(), drivers: () => data.driver(), vehicles: () => data.vehicle(), shipments: () => data.shipment(),
-      leads: () => data.lead(), quotes: async () => data.quote({ lead_id: (await data.lead()).id }), invoices: () => data.invoice() };
+      leads: () => data.lead(), quotes: async () => data.quote({ lead_id: (await data.lead()).id }), invoices: () => data.invoice(),
+      expenses: async () => data.expense((await data.shipment()).id) };
     const { id } = await make[entity as keyof typeof make]();
     expect((await staffApi.delete(`/api/${entity}/${id}`)).status()).toBe(403);
     expect((await adminApi.delete(`/api/${entity}/${id}`)).status()).toBe(204);
@@ -32,7 +38,7 @@ for (const entity of ENTITIES) {
 test.describe("Row-level security without our API", () => {
   test("not logged in: every table is closed @smoke", async () => {
     const db = await directDb();
-    for (const table of [...ENTITIES, "profiles", "shipment_status_history", "invoice_list", "invoice_counters", "company_settings"]) {
+    for (const table of [...ENTITIES, "profiles", "shipment_status_history", "invoice_list", "invoice_counters", "company_settings", "documents", "expenses", "rate_cards"]) {
       const { data, error } = await db.from(table).select("*").limit(1);
       expect(data, table).toBeNull();
       expect(error?.code, table).toBe("42501");
@@ -49,7 +55,8 @@ test.describe("Row-level security without our API", () => {
   test("a user cannot give themselves a role", async () => {
     const { id } = testUsers().pending;
     const db = await directDb(testUsers().pending);
-    await db.from("profiles").update({ role: "admin" }).eq("id", id);
+    expect((await db.from("profiles").update({ role: "admin" }).eq("id", id)).error?.code).toBe("42501");
+    expect((await db.rpc("admin_set_user", { p_user_id: id, p_role: "admin" })).error?.code).toBe("42501");
     expect((await superDb.from("profiles").select("role").eq("id", id).single()).data?.role).toBe("pending");
   });
 

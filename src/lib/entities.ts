@@ -3,8 +3,8 @@
 import type { schemas } from "./schemas";
 
 export type SchemaName = keyof typeof schemas;
-/** Every table with list, create, edit and delete. Settings is a single row, so it is not one of them. */
-export type EntityName = Exclude<SchemaName, "settings">;
+/** Every table with list, create, edit and delete. Settings and rates can only be edited. */
+export type EntityName = Exclude<SchemaName, "settings" | "rates">;
 
 export type Entity = {
   /** Where lists and single records are read from. */
@@ -59,5 +59,9 @@ export const entities: Record<EntityName, Entity> = {
     select: "*, customer:customers(id, company), shipment:shipments(id, tracking_number)",
     search: ["invoice_number", "description"], searchCustomer: true,
     filters: ["status", "customer_id", "shipment_id"], sort: newest,
+  },
+  expenses: {
+    source: "expenses", select: "*",
+    search: ["notes"], filters: ["shipment_id", "category"], sort: { column: "spent_on", ascending: true },
   },
 };

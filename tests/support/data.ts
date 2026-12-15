@@ -72,12 +72,16 @@ export class TestData {
     return this.create<Row & { invoice_number: string }>("invoices", this.invoiceValues(customer_id, over));
   }
 
+  expense = (shipment_id: string, over = {}) => this.create("expenses", { shipment_id, category: "fuel", amount: 500, spent_on: day(), ...over });
+
   async cleanup() {
     const mine = `${this.prefix}%`;
     const { data: customers } = await superDb.from("customers").select("id").ilike("company", mine);
     const ids = (customers ?? []).map((c) => c.id);
     const { data: leads } = await superDb.from("leads").select("id").ilike("company", mine);
     const leadIds = (leads ?? []).map((l) => l.id);
+    const { data: files } = await superDb.from("documents").select("path, shipments!inner(customer_id)").in("shipments.customer_id", ids);
+    if (files?.length) await superDb.storage.from("shipment-documents").remove(files.map((f) => f.path));
     // Order matters: first the records that point to others.
     const steps = [
       superDb.from("invoices").delete().in("customer_id", ids),

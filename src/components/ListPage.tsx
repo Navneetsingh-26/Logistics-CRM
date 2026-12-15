@@ -3,6 +3,7 @@ import { listRecords, type Query } from "@/lib/data";
 import { requireStaff } from "@/lib/auth";
 import type { EntityName } from "@/lib/entities";
 import type { Option } from "@/lib/fields";
+import { isImportable } from "@/lib/importable";
 import { Empty, PageHeader } from "./ui";
 
 export type Column<T> = { header: string; cell: (row: T) => React.ReactNode; numeric?: boolean; wideOnly?: boolean };
@@ -18,12 +19,14 @@ export async function ListPage<T extends { id: string }>({ entity, title, newLab
   const isFiltered = Boolean(value("q") || filters.some((f) => value(f.name)));
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
-  const pageLink = (to: number) => {
+  const withFilters = (extra: Record<string, string>) => {
     const params = new URLSearchParams();
     for (const name of ["q", ...filters.map((f) => f.name)]) if (value(name)) params.set(name, value(name));
-    params.set("page", String(to));
-    return `/${entity}?${params}`;
+    for (const [name, v] of Object.entries(extra)) params.set(name, v);
+    return params.toString();
   };
+  const pageLink = (to: number) => `/${entity}?${withFilters({ page: String(to) })}`;
+  const exportLink = (format: string) => `/api/export/${entity}?${withFilters({ format })}`;
 
   return (
     <>
@@ -65,8 +68,12 @@ export async function ListPage<T extends { id: string }>({ entity, title, newLab
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between text-sm text-ink-600">
-        <span data-testid="total">{total} in total</span>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-600">
+        <span>
+          <span data-testid="total">{total} in total</span>
+          {total > 0 && <> · Download <a className="link" href={exportLink("csv")} download>CSV</a> or <a className="link" href={exportLink("xlsx")} download>Excel</a></>}
+          {isImportable(entity) && <> · <Link className="link" href={`/import/${entity}`}>Import a file</Link></>}
+        </span>
         {pages > 1 && (
           <nav aria-label="Pages" className="flex items-center gap-3">
             {page > 1 && <Link className="btn" href={pageLink(page - 1)}>Previous</Link>}

@@ -6,7 +6,7 @@ import { Badge, Details, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { label } from "@/lib/constants";
 import { findRecord, listRecords } from "@/lib/data";
-import { formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import type { Shipment, Vehicle } from "@/lib/types";
 
 export const metadata = { title: "Vehicle" };
@@ -26,7 +26,8 @@ export default async function Page({ params }: PageProps<"/vehicles/[id]">) {
       <section className="card mb-6">
         <Details items={[
           ["Type", label(vehicle.vehicle_type)], ["Availability", <Badge key="a" value={vehicle.availability} />],
-          ["Capacity (kg)", vehicle.capacity_kg && formatNumber(vehicle.capacity_kg)], ["Notes", vehicle.notes],
+          ["Capacity (kg)", vehicle.capacity_kg && formatNumber(vehicle.capacity_kg)], ["Insurance expiry", formatDate(vehicle.insurance_expiry)],
+          ["Permit expiry", formatDate(vehicle.permit_expiry)], ["PUC expiry", formatDate(vehicle.puc_expiry)], ["Notes", vehicle.notes],
         ]} />
       </section>
       <h2 className="mb-3">Trips ({shipments.total})</h2>

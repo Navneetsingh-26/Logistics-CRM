@@ -1,7 +1,7 @@
 // Validation rules. The forms and the API use the same rules, so they cannot drift apart.
 // Unknown fields are rejected (strictObject), e.g. nobody can send "tracking_number".
 import { z } from "zod";
-import { AVAILABILITY, GST_RATES, LEAD_STAGES, QUOTE_STATUSES, SHIPMENT_STATUSES, STATES, VEHICLE_TYPES } from "./constants";
+import { AVAILABILITY, EXPENSE_CATEGORIES, GST_RATES, LEAD_STAGES, QUOTE_STATUSES, ROLES, SHIPMENT_STATUSES, STATES, VEHICLE_TYPES } from "./constants";
 
 const requiredText = (name: string, min = 2, max = 160) =>
   z.string({ error: `${name} is required` }).trim()
@@ -35,6 +35,8 @@ const gstin = z.string().nullish().transform((v) => v?.replace(/\s/g, "").toUppe
 const stateCode = z.string().nullish().transform((v) => v || null)
   .pipe(z.string().refine((v) => v in STATES, "Choose a state").nullable());
 
+const optionalDate = (name: string) => date(name).nullish().transform((v) => v ?? null);
+
 const customer = z.strictObject({
   company: requiredText("Company"),
   contact_name: requiredText("Contact person", 2, 120),
@@ -50,6 +52,7 @@ const driver = z.strictObject({
   name: requiredText("Name", 2, 120),
   phone,
   license_number: optionalText(30),
+  license_expiry: optionalDate("Licence expiry"),
   availability: z.enum(AVAILABILITY, { error: "Choose an availability" }).optional(),
   notes: optionalText(2000),
 });
@@ -60,6 +63,9 @@ const vehicle = z.strictObject({
     .pipe(z.string().regex(/^[A-Z0-9]{6,11}$/, "Enter a vehicle number like MH12AB1234")),
   vehicle_type: z.enum(VEHICLE_TYPES, { error: "Choose a vehicle type" }),
   capacity_kg: optionalAmount("Capacity"),
+  insurance_expiry: optionalDate("Insurance expiry"),
+  permit_expiry: optionalDate("Permit expiry"),
+  puc_expiry: optionalDate("PUC expiry"),
   availability: z.enum(AVAILABILITY, { error: "Choose an availability" }).optional(),
   notes: optionalText(2000),
 });
@@ -85,7 +91,7 @@ const lead = z.strictObject({
   email: optionalEmail,
   source: optionalText(80),
   stage: z.enum(LEAD_STAGES, { error: "Choose a stage" }).optional(),
-  next_follow_up: date("Next follow-up").nullish().transform((v) => v ?? null),
+  next_follow_up: optionalDate("Next follow-up"),
   notes: optionalText(2000),
 });
 
@@ -127,6 +133,21 @@ const settings = z.strictObject({
   state_code: z.string({ error: "Choose a state" }).refine((v) => v in STATES, "Choose a state"),
 });
 
+const expense = z.strictObject({
+  shipment_id: requiredId("shipment"),
+  category: z.enum(EXPENSE_CATEGORIES, { error: "Choose a category" }),
+  amount: amount("Amount", { above: true }),
+  spent_on: date("Date"),
+  notes: optionalText(500),
+});
+
+const rate = z.strictObject({
+  base_fare: amount("Base fare", { max: 999_999 }),
+  per_km: amount("Price per km", { max: 99_999 }),
+  per_kg: amount("Price per kg", { max: 99_999 }),
+  minimum_price: amount("Minimum price", { max: 9_999_999 }),
+});
+
 const datesInOrder = (v: { pickup_date: string; delivery_date: string }) => v.delivery_date >= v.pickup_date;
 const datesError = { path: ["delivery_date"], message: "Delivery date cannot be before pickup date" };
 
@@ -150,6 +171,8 @@ export const schemas = {
     // The customer, shipment and issue date of an issued invoice are fixed.
     update: invoice.omit({ customer_id: true, shipment_id: true, issue_date: true }).partial(),
   },
+  expenses: { create: expense, update: expense.omit({ shipment_id: true }).partial() },
+  rates: { create: rate, update: rate.partial() },
   settings: { create: settings, update: settings.partial() },
 } as const;
 
@@ -161,6 +184,22 @@ export const statusChangeSchema = z.strictObject({
   status: z.enum(SHIPMENT_STATUSES, { error: "Choose a valid status" }),
   note: optionalText(500),
 });
+
+export const rateQuerySchema = z.strictObject({
+  vehicle_type: z.enum(VEHICLE_TYPES, { error: "Choose a vehicle type" }),
+  distance_km: amount("Distance", { above: true, max: 10_000 }),
+  weight_kg: amount("Weight", { above: true, max: 100_000 }),
+});
+
+export const userChangeSchema = z.strictObject({
+  role: z.enum(ROLES, { error: "Choose a role" }),
+  driver_id: optionalId,
+}).refine((u) => (u.role === "driver") === Boolean(u.driver_id), {
+  path: ["driver_id"], message: "Choose a driver record for the driver role, and only for that role",
+});
+
+export const reportQuerySchema = z.object({ from: date("From"), to: date("To") })
+  .refine((r) => r.from <= r.to, { path: ["to"], message: "The end date cannot be before the start date" });
 
 export const loginSchema = z.strictObject({
   email: z.email("Enter a valid email address"),

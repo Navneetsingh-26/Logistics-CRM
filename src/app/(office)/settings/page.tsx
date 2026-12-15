@@ -14,7 +14,7 @@ export default async function Page() {
     <>
       <PageHeader title="Company settings" />
       <p className="mb-4 max-w-2xl text-sm text-ink-600">These details are printed on new invoices. Invoices you already issued keep the old details.</p>
-      <RecordForm key={data.updated_at} entity="settings" id="company" values={data} fields={formFields.settings()} returnTo="/settings" submitLabel="Save settings" />
+      <RecordForm key={data.updated_at} entity="settings" id="company" values={data} fields={formFields.settings()} returnTo="/settings" submitLabel="Save settings" noCancel />
     </>
   );
 }

@@ -1,5 +1,5 @@
 // Fixed lists used by the forms, the API and the tests.
-export const ROLES = ["pending", "staff", "admin"] as const;
+export const ROLES = ["pending", "driver", "staff", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const SHIPMENT_STATUSES = ["booked", "picked_up", "in_transit", "delivered", "cancelled"] as const;
@@ -22,6 +22,12 @@ export const QUOTE_STATUSES = ["draft", "sent", "accepted", "rejected"] as const
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 export const INVOICE_STATUSES = ["unpaid", "overdue", "paid"] as const;
 export const GST_RATES = [0, 5, 12, 18] as const;
+
+export const EXPENSE_CATEGORIES = ["fuel", "toll", "driver_allowance", "loading", "carrier", "repair", "other"] as const;
+export const DOCUMENT_KINDS = ["pod", "eway_bill", "lr", "invoice", "other"] as const;
+export const DOCUMENT_BUCKET = "shipment-documents";
+/** Free Vercel functions accept requests up to 4.5 MB, so 4 MB is a safe limit. */
+export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 /** GST state codes. The first two digits of a GSTIN. */
 export const STATES: Record<string, string> = {

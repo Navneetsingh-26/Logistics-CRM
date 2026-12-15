@@ -30,6 +30,7 @@ export const getPageUser = cache(async () => {
 export async function requireStaff() {
   const { db, user } = await getPageUser();
   if (!user) redirect("/login");
+  if (user.role === "driver") redirect("/driver");
   if (user.role !== "staff" && user.role !== "admin") redirect("/no-access");
   return { db, user, isAdmin: user.role === "admin" };
 }

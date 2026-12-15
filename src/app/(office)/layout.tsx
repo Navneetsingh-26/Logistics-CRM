@@ -13,7 +13,10 @@ export default async function OfficeLayout({ children }: { children: React.React
     { href: "/invoices", label: "Invoices" },
     { href: "/drivers", label: "Drivers" },
     { href: "/vehicles", label: "Vehicles" },
-    ...(isAdmin ? [{ href: "/settings", label: "Settings" }] : []),
+    { href: "/rates", label: "Rate calculator" },
+    { href: "/reminders", label: "Reminders" },
+    { href: "/reports", label: "Reports" },
+    ...(isAdmin ? [{ href: "/users", label: "Users" }, { href: "/settings", label: "Settings" }] : []),
   ];
   return (
     <>

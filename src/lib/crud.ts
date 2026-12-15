@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getRecord, isId, listRecords } from "./data";
 import type { EntityName } from "./entities";
 import { ADMIN, api, ApiError, dbError, notFound, readJson, STAFF, validate } from "./http";
@@ -22,8 +23,11 @@ export function collectionRoutes(name: EntityName) {
   };
 }
 
+/** Runs just before a record is deleted. The function it returns runs after a successful delete. */
+type DeleteHook = (db: SupabaseClient, id: string) => Promise<() => Promise<void>>;
+
 /** GET, PATCH (edit) and DELETE for one record. */
-export function itemRoutes(name: EntityName) {
+export function itemRoutes(name: EntityName, onDelete?: DeleteHook) {
   return {
     GET: api(STAFF, async ({ db, params }) => NextResponse.json(await getRecord(db, name, params.id))),
 
@@ -43,9 +47,11 @@ export function itemRoutes(name: EntityName) {
 
     DELETE: api(ADMIN, async ({ db, params }) => {
       if (!isId(params.id)) throw notFound();
+      const afterDelete = await onDelete?.(db, params.id);
       const { data, error } = await db.from(name).delete().eq("id", params.id).select("id").maybeSingle();
       if (error) throw dbError(error);
       if (!data) throw notFound();
+      await afterDelete?.();
       return new Response(null, { status: 204 });
     }),
   };

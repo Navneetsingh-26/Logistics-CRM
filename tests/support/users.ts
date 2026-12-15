@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 
 export const AUTH_DIR = "tests/.auth";
-export const TEST_ROLES = ["admin", "staff", "pending"] as const;
+export const TEST_ROLES = ["admin", "staff", "driver", "pending"] as const;
 export type TestRole = (typeof TEST_ROLES)[number];
-export type TestUser = { id: string; email: string; password: string };
+export type TestUser = { id: string; email: string; password: string; driverId?: string };
 
 /** Saved login cookies, so most tests can skip the login page. */
 export const storageFile = (role: TestRole) => `${AUTH_DIR}/${role}.json`;

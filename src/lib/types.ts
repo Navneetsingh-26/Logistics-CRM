@@ -5,10 +5,11 @@ export type Customer = {
   address: string | null; gstin: string | null; state_code: string | null; notes: string | null; created_at: string;
 };
 export type Driver = {
-  id: string; name: string; phone: string; license_number: string | null; availability: string; notes: string | null;
+  id: string; name: string; phone: string; license_number: string | null; license_expiry: string | null; availability: string; notes: string | null;
 };
 export type Vehicle = {
-  id: string; vehicle_number: string; vehicle_type: string; capacity_kg: number | null; availability: string; notes: string | null;
+  id: string; vehicle_number: string; vehicle_type: string; capacity_kg: number | null; availability: string;
+  insurance_expiry: string | null; permit_expiry: string | null; puc_expiry: string | null; notes: string | null;
 };
 export type Shipment = {
   id: string; tracking_number: string; customer_id: string; origin: string; destination: string; carrier: string | null;
@@ -46,4 +47,21 @@ export type Invoice = {
 export type PublicTracking = {
   tracking_number: string; status: ShipmentStatus; origin: string; destination: string; pickup_date: string; delivery_date: string;
   delivered_at: string | null; history: { status: ShipmentStatus; changed_at: string }[];
+};
+export type Expense = { id: string; shipment_id: string; category: string; amount: number; spent_on: string; notes: string | null };
+export type ShipmentDocument = {
+  id: string; shipment_id: string; kind: string; file_name: string; mime_type: string; size_bytes: number; uploaded_by: string | null; created_at: string;
+};
+export type RateCard = { id: string; base_fare: number; per_km: number; per_kg: number; minimum_price: number };
+export type ExpiringPaper = { entity: "drivers" | "vehicles"; id: string; name: string; paper: string; expires_on: string };
+export type Trip = {
+  id: string; tracking_number: string; status: ShipmentStatus; origin: string; destination: string; pickup_date: string; delivery_date: string;
+  delivered_at: string | null; weight_kg: number; vehicle_number: string | null; company: string; contact_name: string; phone: string;
+  address: string | null; proof_count: number;
+};
+export type Report = {
+  totals: { shipments: number; revenue: number; expenses: number; profit: number };
+  top_customers: { id: string; company: string; shipments: number; revenue: number }[];
+  revenue_by_route: { route: string; shipments: number; revenue: number; profit: number }[];
+  late_deliveries: { id: string; tracking_number: string; company: string; delivery_date: string; delivered_on: string | null; days_late: number }[];
 };

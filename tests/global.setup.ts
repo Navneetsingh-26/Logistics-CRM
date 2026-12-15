@@ -23,6 +23,14 @@ setup("create test users and save their logins", async ({ baseURL }) => {
       const { error: roleError } = await superDb.from("profiles").update({ role }).eq("id", data.user.id);
       if (roleError) throw roleError;
     }
+    if (role === "driver") {
+      // The driver login needs a driver record of its own.
+      const { data: driver, error: driverError } = await superDb.from("drivers")
+        .insert({ name: `E2E-driver-${run}`, phone: "+919876500001", user_id: data.user.id }).select("id").single();
+      if (driverError) throw driverError;
+      users.driver.driverId = driver.id;
+      writeFileSync(USERS_FILE, JSON.stringify(users));
+    }
     const api = await request.newContext({ baseURL });
     const login = await api.post("/api/auth/login", { data: { email, password } });
     expect(login.status(), await login.text()).toBe(200);

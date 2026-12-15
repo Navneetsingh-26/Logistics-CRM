@@ -20,8 +20,8 @@ function readValues(form: HTMLFormElement, fields: Field[]): Values {
 }
 
 /** One form for every table. With an id it edits (PATCH), without an id it creates (POST). */
-export function RecordForm({ entity, fields: allFields, id, values = {}, returnTo, submitLabel }: {
-  entity: SchemaName; fields: Field[]; id?: string; values?: Values; returnTo?: string; submitLabel?: string;
+export function RecordForm({ entity, fields: allFields, id, values = {}, returnTo, submitLabel, noCancel }: {
+  entity: SchemaName; fields: Field[]; id?: string; values?: Values; returnTo?: string; submitLabel?: string; noCancel?: boolean;
 }) {
   const fields = allFields.filter((field) => !(id && field.onlyNew));
   const router = useRouter();
@@ -90,7 +90,7 @@ export function RecordForm({ entity, fields: allFields, id, values = {}, returnT
       })}
       <div className="flex gap-3 sm:col-span-2">
         <button className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : submitLabel ?? (id ? "Save changes" : "Create")}</button>
-        <button type="button" className="btn" onClick={() => router.back()}>Cancel</button>
+        {!noCancel && <button type="button" className="btn" onClick={() => router.back()}>Cancel</button>}
       </div>
     </form>
   );

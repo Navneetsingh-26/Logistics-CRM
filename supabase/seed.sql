@@ -79,3 +79,16 @@ insert into public.invoices (customer_id, shipment_id, issue_date, due_date, des
   ('a0000000-0000-4000-8000-000000000004', null, app_today() - 20, app_today() - 5, 'Transport Ahmedabad to Udaipur', 27500, 5),
   ('a0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', app_today(), app_today() + 15, 'Transport Pune to Mumbai', 18500, 18);
 update public.invoices set paid_on = app_today() - 6 where description like '%Udaipur';
+
+-- ------------------------------------------- phase 3: driver login, expiry, expenses
+select pg_temp.demo_user('33333333-3333-4333-8333-333333333333', 'driver@example.com', 'Harpreet Singh', 'driver');
+update public.drivers set user_id = '33333333-3333-4333-8333-333333333333', license_expiry = app_today() + 400 where name = 'Harpreet Singh';
+update public.drivers set license_expiry = app_today() + 12 where name = 'Ganesh Pawar';
+update public.drivers set license_expiry = app_today() - 3 where name = 'Manoj Yadav';
+update public.vehicles set insurance_expiry = app_today() + 200, permit_expiry = app_today() + 21, puc_expiry = app_today() + 90 where vehicle_number = 'MH12AB1234';
+update public.vehicles set insurance_expiry = app_today() - 1, permit_expiry = app_today() + 300, puc_expiry = app_today() + 45 where vehicle_number = 'MH14CD5678';
+
+insert into public.expenses (shipment_id, category, amount, spent_on) values
+  ('d0000000-0000-4000-8000-000000000001', 'fuel', 5200, app_today() - 3),
+  ('d0000000-0000-4000-8000-000000000001', 'toll', 640, app_today() - 3),
+  ('d0000000-0000-4000-8000-000000000002', 'fuel', 3100, app_today() - 1);

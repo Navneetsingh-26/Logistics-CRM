@@ -6,6 +6,7 @@ type Fixtures = {
   /** API clients logged in as each role, and one with no login. */
   adminApi: APIRequestContext;
   staffApi: APIRequestContext;
+  driverApi: APIRequestContext;
   pendingApi: APIRequestContext;
   guestApi: APIRequestContext;
   /** Creates records and deletes them after the test. */
@@ -24,6 +25,7 @@ const apiAs = (role?: TestRole) =>
 export const test = base.extend<Fixtures>({
   adminApi: apiAs("admin"),
   staffApi: apiAs("staff"),
+  driverApi: apiAs("driver"),
   pendingApi: apiAs("pending"),
   guestApi: apiAs(),
   data: async ({ adminApi }, use) => {
