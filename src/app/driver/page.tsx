@@ -26,7 +26,7 @@ function TripCard({ trip }: { trip: Trip }) {
         {trip.address && <div><dt className="inline text-ink-600">Address: </dt><dd className="inline">{trip.address}</dd></div>}
       </dl>
       <a href={`tel:${trip.phone}`} className="btn mt-4 w-full">Call {trip.phone}</a>
-      {!isDone && <div className="mt-5 border-t border-ink-100 pt-5"><StatusForm url={`/api/driver/trips/${trip.id}/status`} status={trip.status} allowCancel={false} /></div>}
+      {!isDone && <div className="mt-5 border-t border-ink-100 pt-5"><StatusForm url={`/api/driver/trips/${trip.id}/status`} status={trip.status} pickupDate={trip.pickup_date} allowCancel={false} /></div>}
       {trip.status !== "booked" && (
         <div className="mt-5 border-t border-ink-100 pt-5">
           <p className="mb-3 text-sm">{trip.proof_count > 0 ? `Proof of delivery saved (${trip.proof_count})` : "No proof of delivery yet"}</p>

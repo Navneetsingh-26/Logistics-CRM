@@ -35,6 +35,18 @@ test("delivery before pickup is refused", async ({ shipments, data }) => {
   await expect(shipments.fieldError("Delivery date cannot be before pickup date")).toBeVisible();
 });
 
+test("pickup before the planned date asks first", async ({ page, shipments, data }) => {
+  const shipment = await data.shipment({ pickup_date: day(2), delivery_date: day(4) });
+  await page.goto(`/shipments/${shipment.id}`);
+  await shipments.markAs("picked up");
+  await expect(page.getByText("Was it really picked up today?")).toBeVisible();
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(shipments.status).toHaveText("Booked");
+  await shipments.markAs("picked up");
+  await page.getByRole("button", { name: "Yes, picked up early" }).click();
+  await expect(shipments.status).toHaveText("Picked up");
+});
+
 test("the dashboard opens the filtered shipment list", async ({ page, data }) => {
   await data.shipment();
   await page.goto("/");

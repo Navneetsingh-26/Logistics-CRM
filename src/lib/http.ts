@@ -30,17 +30,29 @@ const CHECKS: Record<string, [field: string, message: string]> = {
   paid_after_issue: ["paid_on", "Payment date cannot be before the issue date"],
 };
 
+/** Database UNIQUE rule name -> the form field and the message to show. */
+const UNIQUE: Record<string, [field: string, message: string]> = {
+  vehicles_vehicle_number_key: ["vehicle_number", "This vehicle number is already used"],
+  drivers_license_number_key: ["license_number", "This licence number is already used"],
+  invoices_shipment_id_key: ["shipment_id", "This shipment already has an invoice"],
+};
+
+const findRule = (rules: typeof CHECKS, error: PostgrestError) =>
+  Object.entries(rules).find(([name]) => error.message.includes(`"${name}"`))?.[1] ?? [];
+
 /** Database error -> HTTP error, without showing raw SQL details to the caller. */
 export function dbError(error: PostgrestError): ApiError {
   switch (error.code) {
-    case "23505":
-      return new ApiError(409, "duplicate", "A record with the same unique value already exists");
+    case "23505": {
+      const [field, message] = findRule(UNIQUE, error);
+      return new ApiError(409, "duplicate", message ?? "This record already exists", field ? { [field]: message! } : undefined);
+    }
     case "23503":
       return error.message.startsWith("update or delete")
         ? new ApiError(409, "in_use", "This record is used by other records, so it cannot be deleted")
         : new ApiError(422, "validation_error", "A linked record does not exist");
     case "23514": {
-      const [field, message] = Object.entries(CHECKS).find(([name]) => error.message.includes(`"${name}"`))?.[1] ?? [];
+      const [field, message] = findRule(CHECKS, error);
       return new ApiError(422, "validation_error", message ?? "A value is not allowed", field ? { [field]: message! } : undefined);
     }
     case "22P02":

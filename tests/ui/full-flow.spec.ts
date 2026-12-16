@@ -42,6 +42,8 @@ test("from lead to paid invoice @smoke", async ({ page, browser, leads, quotes, 
     trackingNumber = await shipments.trackingNumber.innerText();
     for (const status of ["picked up", "in transit", "delivered"]) {
       await shipments.markAs(status);
+      // This quote has a pickup date in the future, so the app asks first.
+      if (status === "picked up") await page.getByRole("button", { name: "Yes, picked up early" }).click();
       await expect(shipments.status).toHaveText(status, { ignoreCase: true });
     }
   });

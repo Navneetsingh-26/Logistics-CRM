@@ -56,7 +56,7 @@ export default async function Page({ params }: PageProps<"/shipments/[id]">) {
         <div className="grid gap-6">
           <section className="card" aria-label="Change status">
             <h2 className="mb-3">Change status</h2>
-            <StatusForm url={`/api/shipments/${id}/status`} status={shipment.status} />
+            <StatusForm url={`/api/shipments/${id}/status`} status={shipment.status} pickupDate={shipment.pickup_date} />
           </section>
           <section className="card" aria-label="Status history">
             <h2 className="mb-3">Status history</h2>
