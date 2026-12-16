@@ -1,9 +1,23 @@
 # Logistics CRM
 
+[![CI](https://github.com/Navneetsingh-26/Logistics-CRM/actions/workflows/ci.yml/badge.svg)](https://github.com/Navneetsingh-26/Logistics-CRM/actions/workflows/ci.yml)
+
+**[Open the live app](https://logistics-crm-two.vercel.app)** · [Live test report](docs/live-test-report.md) · [Test runs](https://github.com/Navneetsingh-26/Logistics-CRM/actions)
+
 A web app for a small transport company. It follows the whole job: lead, quote, shipment, delivery, invoice.
 It costs nothing to run on free plans, and it is built to be read and tested.
 
 **Built with:** Next.js, TypeScript, Tailwind, Supabase (Postgres, login, file storage), Playwright, GitHub Actions, Vercel.
+
+The live app needs a login, which is not shared here. To try it with demo users, [run it on your computer](#1-run-it-on-your-computer).
+
+## Test results
+
+| What | Result on 16 December 2026 |
+|---|---|
+| Automatic tests (Playwright) | 129 passed: 102 API, 25 browser, 2 for setup and cleanup. They run on every push |
+| Checks on the live site | 76 passed, as visitor, admin, staff and driver. See the [report](docs/live-test-report.md) |
+| Found and fixed | No warning for an early pickup, an unclear duplicate message, and a login page that blamed the password when the server setup was wrong |
 
 ## What it does
 
@@ -175,14 +189,22 @@ Do these steps yourself, because they need your accounts. **Never paste keys int
    npx supabase db push --remote
    ```
 
+   `link` may change `supabase/supabase.lock`, which can stop your local database from starting. Undo it with `git restore supabase/supabase.lock`.
+
    Never add `--include-seed`. The demo passwords are public.
 3. In **Authentication**, switch off public sign-ups.
 4. In **Authentication, Users**, add your own user with a strong password.
 5. In the **SQL Editor**, make yourself the first admin:
 
    ```sql
-   update public.profiles set role = 'admin' where email = 'YOUR_EMAIL';
+   insert into public.profiles (id, email, role)
+   select id, email, 'admin' from auth.users
+   where email = 'YOUR_EMAIL'
+   on conflict (id) do update set role = 'admin'
+   returning email, role;
    ```
+
+   You should see one row. No row means that the user from step 4 does not exist yet. If you delete and add the user again, run this again.
 
 6. Later, add other people in Authentication, and give them a role on the **Users** page of the app.
 
@@ -197,8 +219,19 @@ Do these steps yourself, because they need your accounts. **Never paste keys int
 1. Create an account at https://vercel.com with your GitHub login and import the repository. The Next.js settings are found automatically.
 2. Add two environment variables from your Supabase project (Settings, API Keys): `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Do **not** add the secret key.
    Choose **Production** only. Otherwise every pull request preview would use your live data.
-3. In the Vercel project settings, set the function region to the one nearest to your Supabase region. This makes pages faster.
-4. From now on, each merge to `main` is deployed. Because merging needs green checks, only tested code goes live. Vercel's [Deployment Checks](https://vercel.com/docs/deployment-checks) can also hold a release until the GitHub checks pass.
+   If you add or change them later, **redeploy**. Old deployments keep the old values.
+3. In the Vercel project settings, set the function region to the one nearest to your Supabase region, then redeploy. This makes pages faster.
+4. From now on, each push to `main` is deployed. Vercel does not wait for the tests by itself. Make the checks required (GitHub step 3) and use pull requests, so that only tested code goes live. Vercel's [Deployment Checks](https://vercel.com/docs/deployment-checks) can also hold a release until the GitHub checks pass.
+
+### If something does not work
+
+| You see | Reason |
+|---|---|
+| "Internal Server Error" on every page | `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` is missing in Vercel, or the URL does not start with `https://`. Fix it and redeploy |
+| "Login is not working right now" | The key or the URL is wrong, or Supabase is paused |
+| "Wrong email or password" | Use the password from Supabase **Authentication, Users**. The demo logins work only on your computer |
+| "An admin has not given you a role yet" | Run the SQL in Supabase step 5, or ask an admin |
+| A new customer is not in the online database | You added it on `localhost`, which has its own database |
 
 When you change the database later, add a new file in `supabase/migrations/` and run `npx supabase db push --remote` before you merge.
 
