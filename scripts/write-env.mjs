@@ -12,6 +12,8 @@ const values = {
   SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY ?? status.ANON_KEY,
   // Used by the tests only (to create and remove test users). The app never reads it.
   TEST_SUPABASE_SECRET_KEY: status.SERVICE_ROLE_KEY ?? status.SECRET_KEY,
+  // Local inbox that catches the emails, so tests can open the password reset link.
+  TEST_MAILPIT_URL: status.MAILPIT_URL ?? status.INBUCKET_URL,
 };
 
 // Keep any other line that is already in the file.

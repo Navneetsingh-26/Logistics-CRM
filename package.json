@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:start": "supabase start --exclude studio,realtime,functions,analytics,pooler,mail",
+    "db:start": "supabase start --exclude studio,realtime,functions,analytics,pooler",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset --yes",
     "env:local": "node scripts/write-env.mjs",

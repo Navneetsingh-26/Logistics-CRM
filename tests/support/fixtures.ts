@@ -1,4 +1,5 @@
 import { test as base, type APIRequestContext, type PlaywrightWorkerArgs } from "@playwright/test";
+import { createLogin, removeLogin, type FreshLogin } from "./accounts";
 import { TestData } from "./data";
 import { storageFile, type TestRole } from "./users";
 
@@ -11,6 +12,8 @@ type Fixtures = {
   guestApi: APIRequestContext;
   /** Creates records and deletes them after the test. */
   data: TestData;
+  /** A new staff login of its own, for tests that change the password. Removed after the test. */
+  freshLogin: FreshLogin;
 };
 
 const apiAs = (role?: TestRole) =>
@@ -32,6 +35,11 @@ export const test = base.extend<Fixtures>({
     const data = new TestData(adminApi);
     await use(data);
     await data.cleanup();
+  },
+  freshLogin: async ({}, use) => {
+    const login = await createLogin("staff");
+    await use(login);
+    await removeLogin(login);
   },
 });
 

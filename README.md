@@ -13,10 +13,10 @@ The live app needs a login, which is not shared here. To try it with demo users,
 
 ## Test results
 
-| What | Result on 16 December 2026 |
+| What | Result |
 |---|---|
-| Automatic tests (Playwright) | 129 passed: 102 API, 25 browser, 2 for setup and cleanup. They run on every push |
-| Checks on the live site | 76 passed, as visitor, admin, staff and driver. See the [report](docs/live-test-report.md) |
+| Automatic tests (Playwright) | 138 passed: 106 API, 30 browser, 2 for setup and cleanup. They run on every push |
+| Checks on the live site, 16 December 2026 | 76 passed, as visitor, admin, staff and driver. See the [report](docs/live-test-report.md) |
 | Found and fixed | No warning for an early pickup, an unclear duplicate message, and a login page that blamed the password when the server setup was wrong |
 
 ## What it does
@@ -29,6 +29,7 @@ The live app needs a login, which is not shared here. To try it with demo users,
 | Public | Tracking page without login. It shows no customer, price, driver or notes |
 | Drivers | Phone page with their own trips, status buttons and proof of delivery upload |
 | Office | Dashboard, reports, reminders for licence, insurance, permit and PUC, CSV and Excel import and export |
+| Login | Forgot password: a reset link by email, then a new password. Other devices are logged out |
 | App | Works on phones and can be installed (PWA) |
 
 ### Who can do what
@@ -99,6 +100,8 @@ npx playwright install chromium
 
 The tests start their own copy of the app on ports 3100 and 3101, so `npm run dev` can stay open.
 They create their own users and data, and remove them at the end. They refuse to run against an online database.
+
+Local Supabase does not send real emails. It keeps them in a local inbox (Mailpit), and the password reset tests read the link from there. To see the emails yourself, open the `MAILPIT_URL` that `npx supabase status` shows.
 
 ```
 tests/
@@ -207,6 +210,10 @@ Do these steps yourself, because they need your accounts. **Never paste keys int
    You should see one row. No row means that the user from step 4 does not exist yet. If you delete and add the user again, run this again.
 
 6. Later, add other people in Authentication, and give them a role on the **Users** page of the app.
+7. **Forgot password** needs two settings in **Authentication**:
+   - **URL Configuration**: set *Site URL* to your Vercel address, for example `https://your-app.vercel.app`. Under *Redirect URLs*, add `https://your-app.vercel.app/auth/confirm`. Without this, the email link opens the wrong page.
+   - **Emails, SMTP Settings**: Supabase's built-in email is only for trying things out. It sends **at most 2 emails an hour**, and **only to members of your Supabase team**. For real users, add the SMTP details of an email service (many have a free plan). Then the limit is 30 an hour, and you can change it under *Rate Limits*.
+   - Optional, once SMTP is set up: in **Emails, Templates, Reset password**, paste the text of `supabase/templates/recovery.html`. With it, the link works on any device. With Supabase's own template, the link works only in the browser where the person asked for it. Both kinds work with this app.
 
 ### GitHub (code and CI)
 
@@ -232,6 +239,8 @@ Do these steps yourself, because they need your accounts. **Never paste keys int
 | "Wrong email or password" | Use the password from Supabase **Authentication, Users**. The demo logins work only on your computer |
 | "An admin has not given you a role yet" | Run the SQL in Supabase step 5, or ask an admin |
 | A new customer is not in the online database | You added it on `localhost`, which has its own database |
+| The reset email never arrives | Built-in email sends 2 an hour, and only to your Supabase team. Set up SMTP (Supabase step 7). Also look in spam |
+| The reset link opens the home page or says it expired | Add the `/auth/confirm` address in *Redirect URLs* (Supabase step 7). Links work once and expire after 1 hour. With Supabase's own template, open the link in the same browser where you asked for it |
 
 When you change the database later, add a new file in `supabase/migrations/` and run `npx supabase db push --remote` before you merge.
 
@@ -241,6 +250,7 @@ Checked in December 2026. Plans change, so look again before you depend on them.
 
 - **Supabase:** a free project is **paused after about one week without use**. Open the dashboard to start it again. 2 projects, 500 MB database, 1 GB files, 50,000 monthly users. Free projects have no automatic backups, so export your data regularly.
 - **Vercel:** the free Hobby plan is for **personal, non-commercial use only**. Learning and a portfolio are fine. A real business needs the Pro plan or another host. Requests are limited to 4.5 MB, so uploads here are limited to 4 MB.
+- **Supabase email:** without your own SMTP, 2 emails an hour, only to your team, and on new free projects the email texts cannot be changed.
 - **GitHub Actions:** free for public repositories. Private repositories get a limited free amount each month.
 
 ## 6. Good to know

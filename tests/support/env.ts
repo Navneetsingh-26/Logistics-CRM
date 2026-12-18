@@ -12,6 +12,8 @@ export const env = {
   supabaseUrl: required("SUPABASE_URL"),
   publishableKey: required("SUPABASE_PUBLISHABLE_KEY"),
   secretKey: required("TEST_SUPABASE_SECRET_KEY"),
+  /** Local inbox. Only the password reset tests need it. */
+  mailpitUrl: process.env.TEST_MAILPIT_URL,
 };
 
 // Safety: tests create and delete data, so they must never touch your live database by accident.

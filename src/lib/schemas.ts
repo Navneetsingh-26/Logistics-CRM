@@ -201,6 +201,16 @@ export const userChangeSchema = z.strictObject({
 export const reportQuerySchema = z.object({ from: date("From"), to: date("To") })
   .refine((r) => r.from <= r.to, { path: ["to"], message: "The end date cannot be before the start date" });
 
+export const forgotPasswordSchema = z.strictObject({
+  email: z.string({ error: "Email is required" }).trim().toLowerCase().pipe(z.email("Enter a valid email address").max(254)),
+});
+
+// 72 is the most that the password hashing in Supabase uses.
+export const newPasswordSchema = z.strictObject({
+  password: z.string({ error: "Password is required" }).min(8, "Use at least 8 characters").max(72, "Use at most 72 characters"),
+  confirm: z.string({ error: "Type the password again" }),
+}).refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The two passwords are not the same" });
+
 export const loginSchema = z.strictObject({
   email: z.email("Enter a valid email address"),
   password: z.string({ error: "Password is required" }).min(1, "Password is required").max(200),
